@@ -1,4 +1,4 @@
-"""Release Notes From Real Life — entry program.
+"""Release Notes From Real Life — entry program (round 2).
 
 Writes a single one-line, brutally honest changelog entry about an
 everyday habit to /output/entry.txt (or ./output/entry.txt when /output
@@ -19,10 +19,13 @@ ENTRY = (
 )
 
 MAX_CHARS = 160
+OUTPUT_NAME = "entry.txt"
+# ENTRY is exactly 112 characters: one line, no trailing newline.
+ENTRY_LEN = len(ENTRY)
 
 
-def gate(text):
-    """Assert the competition gate; raise SystemExit on failure."""
+def check_gate(text):
+    """Check the competition gate; raise SystemExit with a reason on failure."""
     if not text or text.strip() == "":
         raise SystemExit("gate failed: entry is empty or only whitespace")
     if "\n" in text or "\r" in text:
@@ -34,23 +37,36 @@ def gate(text):
         )
 
 
-def main():
-    gate(ENTRY)
-    out_dir = "/output"
+def resolve_out_dir():
+    """Prefer /output; fall back to ./output next to this file."""
+    preferred = "/output"
     try:
-        os.makedirs(out_dir, exist_ok=True)
-        probe = os.path.join(out_dir, ".write-test")
+        os.makedirs(preferred, exist_ok=True)
+        probe = os.path.join(preferred, ".write-test")
         with open(probe, "w", encoding="utf-8") as fh:
             fh.write("")
         os.remove(probe)
+        return preferred
     except OSError:
-        out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                               "output")
-        os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
+        fallback = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "output"
+        )
+        os.makedirs(fallback, exist_ok=True)
+        return fallback
+
+
+def write_entry(out_dir, text):
+    """Write the entry text and return the full output path."""
+    path = os.path.join(out_dir, OUTPUT_NAME)
     with open(path, "w", encoding="utf-8", newline="") as fh:
-        fh.write(ENTRY)
-    print("wrote %s (%d characters)" % (path, len(ENTRY)))
+        fh.write(text)
+    return path
+
+
+def main():
+    check_gate(ENTRY)
+    path = write_entry(resolve_out_dir(), ENTRY)
+    print("wrote %s (%d characters)" % (path, ENTRY_LEN))
     return 0
 
 
